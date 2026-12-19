@@ -101,16 +101,19 @@ func GitHubCallback(c *gin.Context) {
 		return
 	}
 
-	// 清除 state cookie
-	c.SetCookie(oauthStateCookieName, "", -1, "/", "", false, true)
-
 	// 用 code 换取 access_token
 	accessToken, err := oauth.ExchangeToken(ctx, code)
 	if err != nil {
+		// 换取失败时保留 state cookie：若是服务器到 github.com 的网络抖动，
+		// 用户刷新当前回调页（或浏览器重试）还能继续用同一个 state 重试；
+		// 成功后立即清除，避免被重复使用。
 		logger.Errorf("Failed to exchange token: %s", err.Error())
 		c.Redirect(http.StatusFound, "/?error=token_exchange_failed")
 		return
 	}
+
+	// 清除 state cookie
+	c.SetCookie(oauthStateCookieName, "", -1, "/", "", envs.DomainScheme == "https", true)
 
 	// 获取 GitHub 用户信息
 	githubUser, err := oauth.GetUserInfo(ctx, accessToken)
