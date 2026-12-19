@@ -2,6 +2,7 @@
 <html lang="zh-cmn-Hans">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- MyGo! MyGo! -->
     {{- if .googleSiteVerificationCode }}
     <meta name="google-site-verification" content="{{ .googleSiteVerificationCode }}" />
@@ -12,18 +13,17 @@
     <script src="/static/js/tailwindcss.js"></script>
     <title>Narasux</title>
     <link rel="icon" href="/static/image/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/css/blog.css" />
   </head>
   <body class="bg-yellow-50">
     <main>
-      <div
-        class="mt-48 flex items-center justify-center text-8xl font-bold text-sky-500"
-      >
+      <div class="mt-24 px-4 text-center text-5xl font-bold text-sky-500 sm:mt-48 sm:text-8xl">
         NARASUX
       </div>
-      <div class="mt-6 flex items-center justify-center text-sky-500">
+      <div class="mt-6 px-4 text-center text-sky-500">
         Welcome to schnee's blog!
       </div>
-      <div class="mt-8 flex items-center justify-center">
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-y-3">
         <a class="mx-2" href="/articles" title="Articles">
           <svg width="30" height="30" viewBox="0 0 512 512" fill="#0EA5E9">
             <g>

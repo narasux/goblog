@@ -1,0 +1,99 @@
+/*
+ * Small-screen reading adjustments. Desktop keeps the existing layout
+ * and typography.
+ */
+
+#content,
+.comment-content,
+#preview-content {
+  overflow-wrap: anywhere;
+}
+
+#content img,
+.comment-content img,
+#preview-content img {
+  height: auto;
+  max-width: 100%;
+}
+
+#content pre,
+.comment-content pre,
+#preview-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 639px) {
+  #content,
+  .comment-content,
+  #preview-content {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      sans-serif;
+    letter-spacing: 0;
+    line-height: 1.75;
+  }
+
+  #content p,
+  .comment-content p,
+  #preview-content p {
+    margin: 0.75rem 0;
+  }
+
+  #content h1,
+  .comment-content h1,
+  #preview-content h1 {
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1.5rem;
+    line-height: 1.35;
+  }
+
+  #content h2,
+  .comment-content h2,
+  #preview-content h2 {
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+
+  #content h3,
+  .comment-content h3,
+  #preview-content h3 {
+    margin: 1.25rem 0 0.625rem;
+    font-size: 1.125rem;
+    line-height: 1.45;
+  }
+
+  #content pre code,
+  .comment-content pre code,
+  #preview-content pre code {
+    box-sizing: border-box;
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    padding: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  #content table,
+  .comment-content table,
+  #preview-content table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+
+  #content th,
+  #content td,
+  .comment-content th,
+  .comment-content td,
+  #preview-content th,
+  #preview-content td {
+    padding: 0.5rem 0.75rem;
+  }
+}

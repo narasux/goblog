@@ -2,9 +2,11 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/static/js/tailwindcss.js"></script>
     <title>Narasux Blogs</title>
     <link rel="icon" href="/static/image/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/css/blog.css" />
     <style>
       .hover-grow:hover {
         transform: scale(1.2);
@@ -16,18 +18,18 @@
     <main>
       {{- template "common.header" . }}
       <div class="mx-auto px-4 max-w-5xl">
-        <div class="m-10 text-center">
-          <h1 class="mb-3 font-bold text-sky-500 text-4xl"> {{ .Name }} </h1>
+        <div class="m-4 text-center sm:m-10">
+          <h1 class="mb-3 text-3xl font-bold text-sky-500 sm:text-4xl"> {{ .Name }} </h1>
           <p class="text-gray-700"> Inspired by <a class="text-sky-500" target="_blank" href="https://github.com/{{ .Source }}">{{ .Source }}</a></p>
         </div>
 
-        <div class="bg-white shadow-lg m-8 p-6 border border-gray-200 rounded-xl">
+        <div class="m-2 rounded-xl border border-gray-200 bg-white p-2 shadow-lg sm:m-8 sm:p-6">
           <div class="overflow-x-auto overflow-y-hidden">
-            <table class="w-full table-fixed">
+            <table class="w-full min-w-[20rem] table-fixed">
               <thead>
                 <tr>
                   {{ range .Groups }}
-                  <th class="px-4 py-3 font-semibold text-gray-800 text-center">
+                  <th class="px-1 py-2 text-center text-sm font-semibold text-gray-800 sm:px-4 sm:py-3 sm:text-base">
                     <a class="cursor-pointer" onclick="showGroupsDescription()">
                       {{ .Symbol }}
                     </a>
@@ -40,18 +42,18 @@
               {{ range $rowIdx := until 8 }}
               <tr>
                 {{ range $colIdx := until 8 }}
-                <td class="py-2">
+                <td class="py-1 sm:py-2">
                   {{ $group := index $groups $colIdx }}
                   {{ if lt $rowIdx (len $group.Elements)}}
                   {{ $ele := index $group.Elements $rowIdx }}
                   <a onclick="showElementDetail({{ $colIdx }}, {{ $rowIdx }})">
-                    <div class="bg-{{ $group.Color }} flex justify-center items-center mx-auto border border-stone-600 rounded-md w-16 h-16 font-light cursor-pointer hover-grow">
+                    <div class="bg-{{ $group.Color }} mx-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-stone-600 text-sm font-normal hover-grow sm:h-16 sm:w-16 sm:text-base sm:font-light">
                       {{ $ele.Symbol }}
                     </div>
                   </a>
                   {{ else }}
                   <!-- 白色方块 -->
-                  <div class="bg-block-white mx-auto rounded-md w-16 h-16"></div>
+                  <div class="bg-block-white mx-auto h-10 w-10 rounded-md sm:h-16 sm:w-16"></div>
                   {{ end }}
                 </td>
                 {{ end }}
@@ -75,7 +77,7 @@
   function showGroupsDescription() {
     const detailDiv = document.getElementById("details");
     detailDiv.innerHTML = `
-      <div class="bg-white shadow-lg mx-8 p-6 border border-gray-200 rounded-xl">
+      <div class="mx-2 rounded-xl border border-gray-200 bg-white p-4 shadow-lg sm:mx-8 sm:p-6">
         {{ range .Groups }}
         <h2 class="text-gray-700 text-xl my-2"><b>{{ .Symbol }}</b> - {{ .Name }}：{{ .Description }}</h2>
         {{ end }}
@@ -115,7 +117,7 @@
     const ele = groups[groupIdx].elements[elementIdx];
     const detailDiv = document.getElementById("details");
     detailDiv.innerHTML = `
-      <div class="bg-white shadow-lg mx-8 p-6 border border-gray-200 rounded-xl">
+      <div class="mx-2 rounded-xl border border-gray-200 bg-white p-4 shadow-lg sm:mx-8 sm:p-6">
         <h2 class="text-gray-800 text-xl my-2">${ele.symbol}：${ele.name}</h2>
         <p class="text-gray-700">${ele.desc}</p>
         ${generateExamplesSection(ele.examples)}
