@@ -2,27 +2,29 @@
 <html lang="zh-cmn-Hans">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/static/js/tailwindcss.js"></script>
     <title>Narasux Blogs</title>
     <link rel="icon" href="/static/image/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/css/blog.css" />
   </head>
   <body class="bg-yellow-50">
     <main>
       {{- template "common.header" . }}
       <div class="flex">
-        <div class="flex-1"></div>
-        <div class="w-2/3 flex-none">
-          <div class="mx-auto my-12 w-5/6 text-3xl font-bold text-sky-600">
+        <div class="hidden flex-1 sm:block"></div>
+        <div class="w-full flex-none sm:w-2/3">
+          <div class="mx-auto my-8 w-11/12 text-2xl font-bold text-sky-600 sm:my-12 sm:w-5/6 sm:text-3xl">
             <a href="/articles">Articles</a>
           </div>
           {{ $viewCntMap := .viewCntMap }}
           {{ $likeCntMap := .likeCntMap }}
           {{ range .articles }}
           <div
-            class="mx-auto mt-5 w-5/6 overflow-hidden rounded-xl bg-cyan-50 p-5 shadow-md"
+            class="mx-auto mt-4 w-11/12 overflow-hidden rounded-xl bg-cyan-50 p-4 shadow-md sm:mt-5 sm:w-5/6 sm:p-5"
           >
-            <div class="mb-4">
-              <div class="text-xl">
+            <div class="mb-3 sm:mb-4">
+              <div class="break-words text-lg sm:text-xl">
                 <a
                   class="font-mono font-semibold text-gray-600 hover:text-sky-500"
                   href="/articles/{{ .ID }}"
@@ -31,40 +33,40 @@
                 </a>
               </div>
             </div>
-            <div class="flex">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-sm text-gray-600 sm:text-base">
               {{- template "common.icon.date" . }}
-              <p class="ml-2 mr-4 font-mono text-gray-600">{{ .UpdatedAt }}</p>
+              <p>{{ .UpdatedAt }}</p>
               {{- template "common.icon.folder" . }}
               <a
-                class="ml-2 mr-4 font-mono text-gray-600"
+                class="hover:text-sky-500"
                 href="/articles?category={{ .Category }}"
               >
                 {{ .Category }}
               </a>
-              {{- template "common.icon.tag" . }}
-              <!-- fmt off -->
-              {{ $lastIdx := sub (len .Tags) 1 }}
-              <!-- fmt off -->
-              {{ range $idx, $tag := .Tags }}
-              <a
-                class="ml-2 font-mono text-gray-600"
-                href="/articles?tag={{ . }}"
-                >{{ . }}</a
-              >
-              {{- if ne $idx $lastIdx }} , {{- end }}
-              <!-- fmt off -->
-              {{- end }}
-              &nbsp;
-              &nbsp;
-              {{- template "common.icon.view" . }}
-              <p class="ml-1 mr-2 font-mono text-gray-600">{{ index $viewCntMap .ID }}</p>
-              {{- template "common.icon.like" . }}
-              <p class="ml-1 mr-2 font-mono text-gray-600">{{ index $likeCntMap .ID }}</p>
+              <span class="order-3 flex w-full flex-wrap items-center gap-x-2 gap-y-1 sm:order-none sm:w-auto">
+                {{- template "common.icon.tag" . }}
+                {{ $lastIdx := sub (len .Tags) 1 }}
+                {{- range $idx, $tag := .Tags }}
+                <span class="inline-flex items-center">
+                  <a class="hover:text-sky-500" href="/articles?tag={{ $tag }}">{{ $tag }}</a>{{ if ne $idx $lastIdx }}<span>,</span>{{ end }}
+                </span>
+                {{- end }}
+              </span>
+              <span class="order-2 ml-auto inline-flex items-center gap-x-3 sm:order-none sm:ml-0">
+                <span class="inline-flex items-center gap-x-1">
+                  {{- template "common.icon.view" . }}
+                  <span>{{ index $viewCntMap .ID }}</span>
+                </span>
+                <span class="inline-flex items-center gap-x-1">
+                  {{- template "common.icon.like" . }}
+                  <span>{{ index $likeCntMap .ID }}</span>
+                </span>
+              </span>
             </div>
           </div>
           {{ end }}
         </div>
-        <div class="flex-1"></div>
+        <div class="hidden flex-1 sm:block"></div>
       </div>
       {{- template "common.footer" . }}
     </main>
