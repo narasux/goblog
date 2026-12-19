@@ -15,6 +15,18 @@
         <li class="hover:underline">
           <a href="/periodic-table">PeriodicTable</a>
         </li>
+        {{- if and .isAdmin .interactionEnabled }}
+        <li class="flex items-center">
+          <a href="/admin/comments" title="待审核评论" class="relative inline-flex items-center text-white hover:text-sky-100">
+            {{- template "common.icon.bell" . }}
+            {{- if gt .pendingCommentCount 0 }}
+            <span class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold leading-none text-white">
+              {{- if gt .pendingCommentCount 99 }}99+{{ else }}{{ .pendingCommentCount }}{{ end -}}
+            </span>
+            {{- end }}
+          </a>
+        </li>
+        {{- end }}
         {{- if .user }}
         <!-- 已登录状态 -->
         <li class="flex items-center">

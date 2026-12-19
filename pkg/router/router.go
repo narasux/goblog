@@ -61,6 +61,8 @@ func InitRouter() {
 		webfeRg.GET("periodic-table", handler.GetPeriodicTable)
 		// RSS
 		webfeRg.GET("rss", handler.GetRSS)
+		// 待审核评论列表（仅管理员）
+		webfeRg.GET("admin/comments", handler.GetPendingCommentsPage)
 	}
 
 	// api 路由
@@ -82,6 +84,8 @@ func InitRouter() {
 		apiRg.PUT("comments/:id", handler.UpdateComment)
 		// 删除评论
 		apiRg.DELETE("comments/:id", handler.DeleteComment)
+		// 审核通过评论（仅管理员）
+		apiRg.POST("comments/:id/approve", handler.ApproveComment)
 	}
 
 	if err := router.Run(":" + envs.ServerPort); err != nil {

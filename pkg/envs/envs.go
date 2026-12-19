@@ -106,4 +106,7 @@ var (
 
 	// InteractionEnabled 是否启用交互功能（关闭后不能发起登录，也不能创建/编辑/删除评论）
 	InteractionEnabled = envx.GetBool("INTERACTION_ENABLED", false)
+
+	// AdminGithubID 评论审核管理员 GitHub 数字用户 ID（不可变）
+	AdminGithubID = envx.Get("ADMIN_GITHUB_ID", "")
 )

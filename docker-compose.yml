@@ -79,6 +79,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
       SESSION_MAX_AGE: ${SESSION_MAX_AGE}
       INTERACTION_ENABLED: ${INTERACTION_ENABLED}
+      ADMIN_GITHUB_ID: ${ADMIN_GITHUB_ID}
     networks:
       - goblog
     ports:

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-cmn-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/static/js/tailwindcss.js"></script>
+    <script src="/static/js/axios.min.js"></script>
+    <title>待审核评论 - Narasux Blogs</title>
+    <link rel="icon" href="/static/image/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/css/blog.css" />
+  </head>
+  <body class="bg-yellow-50">
+    <main>
+      {{- template "common.header" . }}
+      <div class="flex">
+        <div class="hidden flex-1 sm:block"></div>
+        <div class="w-full flex-none px-4 sm:w-2/3 sm:px-0">
+          <div class="mb-6 mt-8 flex flex-wrap items-start justify-between gap-3 text-sky-600 sm:mb-8 sm:mt-12">
+            <div>
+              <h1 class="text-xl font-bold sm:text-3xl">待审核评论</h1>
+              <p class="mt-1 text-sm font-normal text-gray-500">审核通过后会公开显示在对应文章下。</p>
+            </div>
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700">
+              {{ len .comments }} 条待审核
+            </span>
+          </div>
+
+          {{- if not .comments }}
+          <div class="rounded-xl bg-sky-50 p-10 text-center text-gray-500 shadow-md">
+            目前没有待审核评论。
+          </div>
+          {{- else }}
+          <div class="space-y-4">
+            {{- range .comments }}
+            <div id="pending-comment-{{ .ID }}" class="rounded-xl bg-sky-50 p-4 shadow-md sm:p-5">
+              <div class="flex min-w-0 items-start gap-3">
+                <img
+                  src="{{ .User.AvatarURL }}"
+                  alt="{{ .User.Username }}"
+                  class="mt-0.5 h-10 w-10 flex-shrink-0 rounded-full"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="font-semibold text-gray-700">{{ .User.Username }}</span>
+                        <span class="text-sm text-gray-500">{{ .CreatedAt.Format "2006-01-02 15:04" }}</span>
+                        <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">待审核</span>
+                      </div>
+                      <div class="mt-1 text-sm text-gray-500">
+                        文章：
+                        <a
+                          href="/articles/{{ .ArticleID }}"
+                          target="_blank"
+                          rel="noopener"
+                          class="text-sky-600 hover:underline"
+                          >{{ .ArticleName }}</a
+                        >
+                      </div>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onclick="approveComment({{ .ID }})"
+                        class="rounded-md bg-green-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        通过
+                      </button>
+                      <button
+                        type="button"
+                        onclick="deleteComment({{ .ID }})"
+                        class="rounded-md bg-red-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </div>
+
+                  {{- if .Parent }}
+                  <div class="mt-3 rounded-lg border-l-4 border-sky-400 bg-white/70 p-3 text-sm text-gray-600">
+                    <p class="mb-1 text-xs text-gray-500">回复 @{{ .Parent.Username }}</p>
+                    <div class="line-clamp-3 prose prose-sm max-w-none">{{ .Parent.ContentHTML }}</div>
+                  </div>
+                  {{- end }}
+
+                  <div class="prose prose-sm mt-3 max-w-none text-gray-700">{{ .ContentHTML }}</div>
+                </div>
+              </div>
+            </div>
+            {{- end }}
+          </div>
+          {{- end }}
+        </div>
+        <div class="hidden flex-1 sm:block"></div>
+      </div>
+      {{- template "common.footer" . }}
+    </main>
+
+    <script>
+      function setCommentButtonsDisabled(commentId, disabled) {
+        document
+          .querySelectorAll(`#pending-comment-${commentId} button`)
+          .forEach((button) => {
+            button.disabled = disabled;
+          });
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-sky-500';
+        toast.className = `fixed right-4 top-4 z-50 rounded-lg ${bgColor} px-6 py-3 text-white shadow-lg`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      async function approveComment(commentId) {
+        setCommentButtonsDisabled(commentId, true);
+        try {
+          await axios.post(`/apis/comments/${commentId}/approve`);
+          showToast('审核通过，评论已公开', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (error) {
+          setCommentButtonsDisabled(commentId, false);
+          const message = error.response?.data?.message || error.message;
+          showToast(`审核失败: ${message}`, 'error');
+        }
+      }
+
+      async function deleteComment(commentId) {
+        if (!confirm('确定要删除这条待审核评论吗？')) {
+          return;
+        }
+        setCommentButtonsDisabled(commentId, true);
+        try {
+          await axios.delete(`/apis/comments/${commentId}`);
+          showToast('评论已删除', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (error) {
+          setCommentButtonsDisabled(commentId, false);
+          const message = error.response?.data?.message || error.message;
+          showToast(`删除失败: ${message}`, 'error');
+        }
+      }
+    </script>
+  </body>
+</html>
