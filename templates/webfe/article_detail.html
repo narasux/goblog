@@ -205,7 +205,8 @@
 
       const articleID = "{{ .article.ID }}";
       const interactionEnabled = {{ .interactionEnabled }};
-      let currentUser = {{ if .user }}{{ .user }}{{ else }}null{{ end }};
+      // 兼容当前登录用户信息由 /apis/user 异步获取（包含 isAdmin）
+      let currentUser = null;
       let editingCommentId = null;
       let quotedCommentId = null;
 
@@ -251,6 +252,7 @@
       // 渲染单条评论
       async function renderComment(comment) {
         const isOwner = currentUser && comment.user && comment.user.id === currentUser.id;
+        const isAdmin = currentUser && currentUser.isAdmin;
         // 使用 escapeHTML 转义用户名和内容
         const escapedParentUsername = comment.parent ? escapeHTML(comment.parent.user.username) : '';
         const escapedParentContent = comment.parent ? escapeHTML(comment.parent.content) : '';
@@ -265,21 +267,30 @@
         // 转义用户信息，防止 XSS
         const escapedUsername = escapeHTML(comment.user.username);
         const escapedAvatarURL = escapeHTML(comment.user.avatarURL);
+        const pendingBadge = comment.status === 'pending'
+          ? '<span class="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">待审核</span>'
+          : '';
 
-        const actionButtons = !interactionEnabled ? '' : (isOwner ? `
-                    <div class="flex gap-2">
-                      <button onclick="editComment(${comment.id})" class="text-sm text-sky-500 hover:text-sky-600">
-                        <i class="fas fa-edit mr-1"></i>编辑
-                      </button>
-                      <button onclick="deleteComment(${comment.id})" class="text-sm text-red-500 hover:text-red-600">
-                        <i class="fas fa-trash mr-1"></i>删除
-                      </button>
-                    </div>
-                  ` : `
+        const approveButton = isAdmin && comment.status === 'pending' ? `
+                    <button onclick="approveComment(${comment.id})" class="text-sm text-green-600 hover:text-green-700">
+                      <i class="fas fa-check mr-1"></i>通过
+                    </button>` : '';
+        const editButton = isOwner ? `
+                    <button onclick="editComment(${comment.id})" class="text-sm text-sky-500 hover:text-sky-600">
+                      <i class="fas fa-edit mr-1"></i>编辑
+                    </button>` : '';
+        const deleteButton = isOwner || isAdmin ? `
+                    <button onclick="deleteComment(${comment.id})" class="text-sm text-red-500 hover:text-red-600">
+                      <i class="fas fa-trash mr-1"></i>删除
+                    </button>` : '';
+        const quoteButton = !isOwner ? `
                     <button onclick="quoteComment(${comment.id})" class="text-sm text-gray-500 hover:text-gray-600">
                       <i class="fas fa-reply mr-1"></i>引用
-                    </button>
-                  `);
+                    </button>` : '';
+        const actionButtons = !interactionEnabled ? '' : `
+                    <div class="flex flex-wrap gap-2">
+                      ${approveButton}${editButton}${deleteButton}${quoteButton}
+                    </div>`;
 
         return `
           <div id="comment-${comment.id}" class="comment-item mb-6 pb-6 border-b border-gray-200 last:border-0">
@@ -290,6 +301,7 @@
                   <div>
                     <span class="font-semibold text-gray-700">${escapedUsername}</span>
                     <span class="text-sm text-gray-500 ml-2">${formatRelativeTime(comment.createdAt)}</span>
+                    ${pendingBadge}
                   </div>
                   ${actionButtons}
                 </div>
@@ -506,16 +518,17 @@
           if (editingCommentId) {
             // 更新评论
             await axios.put(`/apis/comments/${editingCommentId}`, { content });
-            showToast('评论已更新', 'success');
+            showToast(currentUser && currentUser.isAdmin ? '评论已更新' : '评论已更新，等待管理员审核后展示', 'success');
             editingCommentId = null;
             document.getElementById('cancel-edit').classList.add('hidden');
           } else {
             // 创建评论
-            await axios.post(`/apis/articles/${articleID}/comments`, {
+            const response = await axios.post(`/apis/articles/${articleID}/comments`, {
               content,
               parentID: quotedCommentId
             });
-            showToast('评论已发表', 'success');
+            const newStatus = response.data?.data?.status;
+            showToast(newStatus === 'pending' ? '评论已提交，等待管理员审核后展示' : '评论已发表', 'success');
           }
 
           // 清空输入框
@@ -601,6 +614,21 @@
         }
       }
 
+      // 审核通过评论（仅管理员）
+      async function approveComment(commentId) {
+        if (!interactionEnabled) {
+          return;
+        }
+        try {
+          await axios.post(`/apis/comments/${commentId}/approve`);
+          showToast('审核通过', 'success');
+          await loadComments();
+        } catch (error) {
+          const message = error.response?.data?.message || error.message;
+          showToast(`审核失败: ${message}`, 'error');
+        }
+      }
+
       // 引用评论
       async function quoteComment(commentId) {
         if (!interactionEnabled) {
@@ -655,9 +683,10 @@
       }
 
       // 初始化
-      document.addEventListener('DOMContentLoaded', function() {
-        checkLoginStatus();
-        loadComments();
+      document.addEventListener('DOMContentLoaded', async function() {
+        // 先获取当前用户（含管理员标记），再渲染评论以显示对应的管理操作
+        await checkLoginStatus();
+        await loadComments();
       });
     </script>
   </body>

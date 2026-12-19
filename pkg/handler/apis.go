@@ -48,8 +48,10 @@ func LikeArticle(c *gin.Context) {
 // GetArticleComments 获取文章的所有评论
 func GetArticleComments(c *gin.Context) {
 	articleID := c.Param("id")
+	// 只有管理员在交互功能开启时才能看到待审核评论
+	includePending := auth.IsInteractionEnabled() && auth.IsAdmin(auth.GetLoginUser(c))
 
-	comments, err := comment.GetCommentsByArticleID(c.Request.Context(), articleID)
+	comments, err := comment.GetCommentsByArticleID(c.Request.Context(), articleID, includePending)
 	if err != nil {
 		ginx.SetErrResp(c, http.StatusInternalServerError, err.Error())
 		return
@@ -89,7 +91,12 @@ func CreateComment(c *gin.Context) {
 		return
 	}
 
-	newComment, err := comment.CreateComment(c.Request.Context(), articleID, user.ID, req.Content, req.ParentID)
+	status := model.CommentStatusPending
+	if auth.IsAdmin(user) {
+		// 管理员自己的评论直接通过审核
+		status = model.CommentStatusApproved
+	}
+	newComment, err := comment.CreateComment(c.Request.Context(), articleID, user.ID, req.Content, req.ParentID, status)
 	if err != nil {
 		ginx.SetErrResp(c, http.StatusInternalServerError, err.Error())
 		return
@@ -132,7 +139,12 @@ func UpdateComment(c *gin.Context) {
 		return
 	}
 
-	if err = comment.UpdateComment(c.Request.Context(), commentID, user.ID, req.Content); err != nil {
+	// 普通用户编辑评论后需要重新审核
+	status := model.CommentStatusPending
+	if auth.IsAdmin(user) {
+		status = model.CommentStatusApproved
+	}
+	if err = comment.UpdateComment(c.Request.Context(), commentID, user.ID, req.Content, status); err != nil {
 		if err == comment.ErrCommentNotFound {
 			ginx.SetErrResp(c, http.StatusNotFound, "评论不存在")
 			return
@@ -167,13 +179,48 @@ func DeleteComment(c *gin.Context) {
 		return
 	}
 
-	if err = comment.DeleteComment(c.Request.Context(), commentID, user.ID); err != nil {
+	if err = comment.DeleteComment(c.Request.Context(), commentID, user.ID, auth.IsAdmin(user)); err != nil {
 		if err == comment.ErrCommentNotFound {
 			ginx.SetErrResp(c, http.StatusNotFound, "评论不存在")
 			return
 		}
 		if err == comment.ErrCommentOwnerOnly {
 			ginx.SetErrResp(c, http.StatusForbidden, "只能删除自己的评论")
+			return
+		}
+		ginx.SetErrResp(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	ginx.SetResp(c, http.StatusNoContent, nil)
+}
+
+// ApproveComment 审核通过评论（仅管理员）
+func ApproveComment(c *gin.Context) {
+	if !auth.IsInteractionEnabled() {
+		ginx.SetErrResp(c, http.StatusForbidden, auth.InteractionDisabledMsg)
+		return
+	}
+
+	user := auth.GetLoginUser(c)
+	if user == nil {
+		ginx.SetErrResp(c, http.StatusUnauthorized, "未登录，请先登录")
+		return
+	}
+	if !auth.IsAdmin(user) {
+		ginx.SetErrResp(c, http.StatusForbidden, "只有管理员可以审核评论")
+		return
+	}
+
+	commentID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		ginx.SetErrResp(c, http.StatusBadRequest, "无效的评论 ID")
+		return
+	}
+
+	if err = comment.ApproveComment(c.Request.Context(), commentID); err != nil {
+		if err == comment.ErrCommentNotFound {
+			ginx.SetErrResp(c, http.StatusNotFound, "评论不存在")
 			return
 		}
 		ginx.SetErrResp(c, http.StatusInternalServerError, err.Error())

@@ -234,5 +234,6 @@ func GetCurrentUser(c *gin.Context) {
 		"username":  u.Username,
 		"email":     u.Email,
 		"avatarURL": u.AvatarURL,
+		"isAdmin":   auth.IsAdmin(u),
 	})
 }
